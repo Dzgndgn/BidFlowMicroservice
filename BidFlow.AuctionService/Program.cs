@@ -1,5 +1,7 @@
 using BidFlow.AuctionService.Application.Services;
+using BidFlow.AuctionService.Application.Services.Consumers;
 using BidFlow.AuctionService.Infrastructure.Persistence;
+using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -41,6 +43,24 @@ builder.Services.AddDbContext<AuctionDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("PostgreSql"));
 });
 builder.Services.AddScoped<IAuctionService, AuctionService>();
+builder.Services.AddMassTransit(x =>
+{
+    x.AddConsumer<BidPlacedConsumer>();
+    x.AddEntityFrameworkOutbox<AuctionDbContext>(o =>
+    {
+        o.UsePostgres();
+    });
+    x.UsingRabbitMq((context, cfg) =>
+    {
+        cfg.Host("localhost", "/", h =>
+        {
+            h.Username("guest");
+            h.Password("guest");
+        });
+        cfg.ConfigureEndpoints(context);
+
+    });
+});
 
 var app = builder.Build();
 

@@ -80,6 +80,12 @@ namespace BidFlow.AuctionService.Application.Services
             return auction;
         }
 
+        public async Task<List<Auction>> GetMyAuctionsAsync(Guid sellerId)
+        {
+            var auctions = await _context.Auctions.AsNoTracking().Where(a => a.SellerId == sellerId).ToListAsync();
+            return auctions;
+        }
+
         public async Task<Auction?> PublishAuctionAsync(Guid auctionId, Guid sellerId)
         {
             var auction =await _context.Auctions.FirstOrDefaultAsync(a => a.AuctionId == auctionId && a.SellerId == sellerId);

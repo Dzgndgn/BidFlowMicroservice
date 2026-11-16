@@ -38,7 +38,13 @@ namespace BidFlow.AuctionService.Controllers
         [HttpGet("{Id}")]
         public async Task<IActionResult> GetAuctionById(Guid Id)
         {
-            var auction = await _auctionService.GetAuctionAsync(Id);
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            Guid? currentUserId =
+            Guid.TryParse(userId, out var parsedId)
+           ? parsedId
+           : null;
+
+            var auction = await _auctionService.GetAuctionAsync(Id,currentUserId);
             if (auction == null)
                 return NotFound();
             return Ok(auction);
@@ -86,6 +92,16 @@ namespace BidFlow.AuctionService.Controllers
             if (publlishedAuction == null)
                 return BadRequest("Auction couldnt be published");
             return Ok(publlishedAuction);
+        }
+        [HttpDelete("{my}")]
+        [Authorize]
+        public async Task<IActionResult> getMyAuctions()
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier).Value;
+            if (!Guid.TryParse(userId, out var sellerId))
+                return Unauthorized();
+            var auctions = await _auctionService.GetMyAuctionsAsync(sellerId);
+            return Ok(auctions);
         }
 
     }

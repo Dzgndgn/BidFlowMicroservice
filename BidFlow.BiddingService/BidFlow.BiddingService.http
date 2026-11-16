@@ -1,0 +1,6 @@
+@BidFlow.BiddingService_HostAddress = http://localhost:5079
+
+GET {{BidFlow.BiddingService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

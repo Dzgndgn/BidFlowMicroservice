@@ -9,6 +9,10 @@
       {
         "Path": "BidFlow.IdentityService\\BidFlow.IdentityService.csproj",
         "Action": "Start"
+      },
+      {
+        "Path": "BidFlow.BiddingService\\BidFlow.BiddingService.csproj",
+        "Action": "Start"
       }
     ]
   }

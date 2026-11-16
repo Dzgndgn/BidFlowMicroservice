@@ -1,4 +1,5 @@
 ﻿using BidFlow.AuctionService.Domain.Entities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 namespace BidFlow.AuctionService.Infrastructure.Persistence
@@ -21,6 +22,9 @@ namespace BidFlow.AuctionService.Infrastructure.Persistence
                 entitty.Property(a => a.CurrentPrice).IsRequired().HasPrecision(18, 2);
                 entitty.Property(a => a.status).HasConversion<string>();
             });
+            modelBuilder.AddInboxStateEntity();
+            modelBuilder.AddOutboxMessageEntity();
+            modelBuilder.AddOutboxStateEntity();
         }
     }
     
