@@ -1,5 +1,6 @@
 ﻿using BidFlow.AuctionService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace BidFlow.AuctionService.Application.Services
 {
@@ -36,19 +37,33 @@ namespace BidFlow.AuctionService.Application.Services
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AuctionDbContext>();
+            var cache = scope.ServiceProvider.GetRequiredService<IDistributedCache>();
             var now = DateTime.UtcNow;
+            var auctionsToActivate = await context.Auctions.Where(a =>
+            a.status == Domain.AuctionTypesEnums.Scheduled && a.StartingTime <= now
+            ).Select(a => a.AuctionId).ToListAsync();
             var activatedCount =await context.Auctions.Where(a =>
             a.status == Domain.AuctionTypesEnums.Scheduled &&
             a.StartingTime <= now &&
             a.EndTime > now).ExecuteUpdateAsync(setters => setters.SetProperty(a => a.status, Domain.AuctionTypesEnums.Open), cancellationToken);
 
             Console.WriteLine($"Activated auctions: {activatedCount}");
-
+            var auctionstoCompete = await context.Auctions.Where(a =>
+            (a.status == Domain.AuctionTypesEnums.Open || a.status == Domain.AuctionTypesEnums.Scheduled) &&
+            a.EndTime <= now
+            ).Select(a => a.AuctionId).ToListAsync();
             var completedCount = await context.Auctions.Where(a =>
             (a.status == Domain.AuctionTypesEnums.Open ||
             a.status == Domain.AuctionTypesEnums.Scheduled) &&
             a.EndTime <= now).ExecuteUpdateAsync(setters => setters.SetProperty(a => a.status, Domain.AuctionTypesEnums.Completed), cancellationToken);
             Console.WriteLine($"Completed auctions: {completedCount}");
+            var changedAuctions = auctionsToActivate.Concat(auctionstoCompete).Distinct();
+            foreach (var AuctionId in changedAuctions)
+            {
+                var cachekey = $"auction:{AuctionId}";
+                await cache.RemoveAsync(cachekey, cancellationToken);
+                Console.WriteLine($"Cache invalided auctions :{AuctionId}");
+            }
         }
     }
 }

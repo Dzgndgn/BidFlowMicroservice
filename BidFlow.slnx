@@ -6,4 +6,5 @@
   <Project Path="BidFlow.BiddingService/BidFlow.BiddingService.csproj" Id="e8c3207b-b64c-49ee-9896-32d104536a30" />
   <Project Path="Bidflow.Contracts/Bidflow.Contracts.csproj" Id="7b9e85bd-898f-49bb-b4d2-acc97a5fb64f" />
   <Project Path="BidFlow.IdentityService/BidFlow.IdentityService.csproj" />
+  <Project Path="Bidflow.SignalRClient/Bidflow.SignalRClient.csproj" Id="8c590639-510a-45d0-8749-0aef05a11fa6" />
 </Solution>

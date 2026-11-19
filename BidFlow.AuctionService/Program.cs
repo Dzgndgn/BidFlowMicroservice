@@ -1,11 +1,14 @@
 using BidFlow.AuctionService.Application.Services;
 using BidFlow.AuctionService.Application.Services.Consumers;
+using BidFlow.AuctionService.Application.Services.Hubs;
 using BidFlow.AuctionService.Infrastructure.Persistence;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,7 +64,12 @@ builder.Services.AddMassTransit(x =>
 
     });
 });
-
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration["Redis:ConnectionString"];
+    options.InstanceName = "Bidflow:Auctions";
+});
+builder.Services.AddSignalR();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -75,5 +83,5 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-
+app.MapHub<AuctionHub>("hubs/auction");
 app.Run();

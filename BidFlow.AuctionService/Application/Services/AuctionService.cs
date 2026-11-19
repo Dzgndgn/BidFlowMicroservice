@@ -5,16 +5,20 @@ using BidFlow.AuctionService.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using System.Text.Json;
 
 namespace BidFlow.AuctionService.Application.Services
 {
     public class AuctionService : IAuctionService
     {
         private readonly AuctionDbContext _context;
+        private readonly IDistributedCache _cache;
 
-        public AuctionService(AuctionDbContext context)
+        public AuctionService(AuctionDbContext context, IDistributedCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         public async Task<Auction> CreateAuctionAsync(CreateAuctionDto dto, Guid SellerId)
@@ -52,6 +56,8 @@ namespace BidFlow.AuctionService.Application.Services
                 throw new Exception("Cannot delete this auction");
             _context.Auctions.Remove(auction);
             await _context.SaveChangesAsync();
+            var cachekey = $"auction:{auction.AuctionId}";
+            await _cache.RemoveAsync(cachekey);
         }
 
         
@@ -69,10 +75,29 @@ namespace BidFlow.AuctionService.Application.Services
         
         public async Task<Auction> GetAuctionAsync(Guid Id,Guid? sellerId)
         {
-            var auction =await _context.Auctions.FirstOrDefaultAsync(a => a.AuctionId == Id);
+            var cachekey = $"auction:{Id}";
+            var cachedAuction = await _cache.GetStringAsync(cachekey);
+            Auction? auction;
+            if(cachedAuction != null)
+            {
+                Console.WriteLine("Cache HIT");
+                auction = JsonSerializer.Deserialize<Auction>(cachedAuction);
+            }
+            else
+            {
+                Console.WriteLine("CACHE MISS");
+                auction = await _context.Auctions.AsNoTracking().FirstOrDefaultAsync(x => x.AuctionId == Id);
+                if (auction == null)
+                    return null;
+                await _cache.SetStringAsync(cachekey, JsonSerializer.Serialize(auction),
+                    new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1) });
+
+            }
             if (auction == null)
-                throw new Exception("Auction not found.");
-            if(auction.status == AuctionTypesEnums.Draft || auction.status == AuctionTypesEnums.Cancelled)
+                return null;
+            if(auction.status == AuctionTypesEnums.Draft ||
+                auction.status == AuctionTypesEnums.Cancelled
+                )
             {
                 if (auction.SellerId != sellerId)
                     return null;
@@ -102,6 +127,8 @@ namespace BidFlow.AuctionService.Application.Services
                     ? AuctionTypesEnums.Scheduled
                     : AuctionTypesEnums.Open;
             await _context.SaveChangesAsync();
+            var cachekey = $"auction:{auction.AuctionId}";
+            await _cache.RemoveAsync(cachekey);
             return auction;
         }
 
@@ -138,7 +165,8 @@ namespace BidFlow.AuctionService.Application.Services
             auction.EndTime = dto.EndTime;
 
             await _context.SaveChangesAsync();
-
+            var cachekey = $"auction:{auction.AuctionId}";
+            await _cache.RemoveAsync(cachekey);
             return auction;
         }
 
