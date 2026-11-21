@@ -1,3 +1,4 @@
+using BidFlow.BiddingService.Application.Consumers;
 using BidFlow.BiddingService.Application.Services;
 using BidFlow.BiddingService.Infrastructrue.Clients;
 using BidFlow.BiddingService.Infrastructrue.Persistence;
@@ -47,6 +48,8 @@ builder.Services.AddDbContext<BiddingDbContext>(options =>
 });
 builder.Services.AddMassTransit(x =>
 {
+    x.AddConsumer<AuctionBoughtNowConsumer>();
+    x.AddConsumer<AuctionFinalizedRequestConsumer>();
     x.AddEntityFrameworkOutbox<BiddingDbContext>(o =>
     {
         o.UsePostgres();
@@ -54,10 +57,10 @@ builder.Services.AddMassTransit(x =>
     });
     x.UsingRabbitMq((context, cfg) =>
     {
-        cfg.Host("localhost", "/", h =>
+        cfg.Host(builder.Configuration["RabbitMQ:Host"], "/", h =>
         {
-            h.Username("guest");
-            h.Password("guest");
+            h.Username(builder.Configuration["RabbitMQ:Username"]!);
+            h.Password(builder.Configuration["RabbitMQ:Password"]!);
         });
         cfg.ConfigureEndpoints(context);
     });

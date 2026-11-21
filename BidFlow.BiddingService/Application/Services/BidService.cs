@@ -54,9 +54,9 @@ namespace BidFlow.BiddingService.Application.Services
             await _context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
                     INSERT INTO "AuctionBidStates"
-                        ("AuctionId","CurrentPrice")
+                        ("AuctionId","CurrentPrice","isClosed")
                     VALUES
-                        ({dto.AuctionId},{auction.startingPrice})
+                        ({dto.AuctionId},{auction.startingPrice},false)
                     ON CONFLICT ("AuctionId") DO NOTHING
                     """
                 );
@@ -68,6 +68,9 @@ namespace BidFlow.BiddingService.Application.Services
                     FOR UPDATE
                 """
                 ).SingleAsync();
+            if (state.isClosed)
+                throw new InvalidOperationException("Auction is closed , new bids are not accepted");
+
             const decimal minimumIncrement = 100m;
             if (dto.Amount < state.CurrentPrice + minimumIncrement)
                 throw new InvalidOperationException($"Minimum bid amount is " +

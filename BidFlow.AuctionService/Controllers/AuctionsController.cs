@@ -104,5 +104,38 @@ namespace BidFlow.AuctionService.Controllers
             return Ok(auctions);
         }
 
+        [Authorize]
+        [HttpPost("{auctionId:guid}/buy-now")]
+        public async Task<IActionResult> BuyNow(
+            Guid auctionId
+            )
+        {
+            var userIdValue = User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                ?? User.FindFirst("sub")?.Value;
+
+            if (!Guid.TryParse(userIdValue, out var buyerId))
+                return Unauthorized();
+
+            var success = await _auctionService.buyNowAsync(
+                auctionId,
+                buyerId
+                );
+
+            if (!success)
+                return Conflict(new
+                {
+                    message = "Buy Now is not available for this auction."
+                });
+
+            return Ok(new
+            {
+                message = "Auction purchased successfully.",
+                auctionId,
+                buyerId
+            });
+        }
+
+
     }
 }

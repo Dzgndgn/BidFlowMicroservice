@@ -12,5 +12,6 @@ namespace BidFlow.AuctionService.Application.Services
         Task DeleteAuctionAsync(Guid auctionId ,Guid sellerId);
         Task<Auction?> PublishAuctionAsync(Guid auctionId, Guid sellerId);
         Task<List<Auction>> GetMyAuctionsAsync(Guid sellerId);
+        Task<bool> buyNowAsync(Guid auctionId, Guid buyerId);
     }
 }

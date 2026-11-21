@@ -21,6 +21,8 @@ namespace BidFlow.AuctionService.Infrastructure.Persistence
                 entitty.Property(a => a.StartingPrice).IsRequired().HasPrecision(18, 2);
                 entitty.Property(a => a.CurrentPrice).IsRequired().HasPrecision(18, 2);
                 entitty.Property(a => a.status).HasConversion<string>();
+                entitty.Property(a => a.BuyNowPrice).HasPrecision(18, 2);
+                entitty.Property(a => a.FinalPrice).HasPrecision(18, 2);
             });
             modelBuilder.AddInboxStateEntity();
             modelBuilder.AddOutboxMessageEntity();

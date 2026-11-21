@@ -38,6 +38,9 @@ namespace BidFlow.BiddingService.Migrations
                     b.Property<Guid?>("HighestBidderId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("isClosed")
+                        .HasColumnType("boolean");
+
                     b.HasKey("AuctionId");
 
                     b.ToTable("AuctionBidStates");

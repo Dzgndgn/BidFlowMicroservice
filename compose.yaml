@@ -1,0 +1,101 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: bidflow-postgres
+    environment:
+      POSTGRES_USER: bidflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: bidflow-redis
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: bidflow-rabbitmq
+    hostname: 6f0f5e96b0d6
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+  identity:
+    image: bidflow-identity
+    container_name: bidflow-identity-container
+    ports:
+      - "5039:8080"
+    environment:
+      ConnectionStrings__PostqreSql: ${IDENTITY_DB_CONNECTION}
+    depends_on:
+      - postgres
+
+  auction:
+    image: bidflow-auction
+    container_name: bidflow-auction-container
+    ports:
+      - "5077:8080"
+    environment:
+      ConnectionStrings__PostgreSql: ${AUCTION_DB_CONNECTION}
+      Redis__ConnectionString: bidflow-redis:6379
+      RabbitMQ__Host: bidflow-rabbitmq
+      RabbitMQ__Username: bidflow_app
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: BidFlow.IdentityService
+      Jwt__Audience: BidFlow.Services
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+
+  bidding:
+    image: bidflow-bidding
+    container_name: bidflow-bidding-container
+    ports:
+      - "5080:8080"
+    environment:
+      ConnectionStrings__PostgreSql: ${BIDDING_DB_CONNECTION}
+      RabbitMQ__Host: bidflow-rabbitmq
+      RabbitMQ__Username: bidflow_app
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: BidFlow.IdentityService
+      Jwt__Audience: BidFlow.Services
+      Services__AuctionService: http://bidflow-auction-container:8080/
+    depends_on:
+      - postgres
+      - rabbitmq
+      - auction
+
+  gateway:
+    image: bidflow-gateway
+    container_name: bidflow-gateway-container
+    ports:
+      - "5081:8080"
+    environment:
+      ReverseProxy__Clusters__identity-cluster__Destinations__identity-destination__Address: http://bidflow-identity-container:8080/
+      ReverseProxy__Clusters__auction-cluster__Destinations__auction-destination__Address: http://bidflow-auction-container:8080/
+      ReverseProxy__Clusters__bidding-cluster__Destinations__bidding-destination__Address: http://bidflow-bidding-container:8080/
+    depends_on:
+      - identity
+      - auction
+      - bidding
+volumes:
+  postgres-data:
+    external: true
+    name: bidflowidentityservice_bidflow-postgres-data
+
+  rabbitmq-data:
+    external: true
+    name: d6053100afc426ed159a466160e422d08ef681c33cb811ccc3a4a1161d6c3388
+
+networks:
+  default:
+    external: true
+    name: bidflowidentityservice_default

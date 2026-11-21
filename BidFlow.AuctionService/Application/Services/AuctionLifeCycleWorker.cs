@@ -1,4 +1,6 @@
-﻿using BidFlow.AuctionService.Infrastructure.Persistence;
+﻿using Bidflow.Contracts.Events;
+using BidFlow.AuctionService.Infrastructure.Persistence;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 
@@ -38,10 +40,15 @@ namespace BidFlow.AuctionService.Application.Services
             using var scope = _serviceScopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AuctionDbContext>();
             var cache = scope.ServiceProvider.GetRequiredService<IDistributedCache>();
+            var publishEndpoint = scope.ServiceProvider.GetRequiredService<IPublishEndpoint>();
             var now = DateTime.UtcNow;
-            var auctionsToActivate = await context.Auctions.Where(a =>
-            a.status == Domain.AuctionTypesEnums.Scheduled && a.StartingTime <= now
-            ).Select(a => a.AuctionId).ToListAsync();
+            var auctionsToActivate = await context.Auctions
+                .Where(a =>
+                    a.status == Domain.AuctionTypesEnums.Scheduled &&
+                    a.StartingTime <= now &&
+                    a.EndTime > now)
+                .Select(a => a.AuctionId)
+                .ToListAsync(cancellationToken);
             var activatedCount =await context.Auctions.Where(a =>
             a.status == Domain.AuctionTypesEnums.Scheduled &&
             a.StartingTime <= now &&
@@ -52,11 +59,9 @@ namespace BidFlow.AuctionService.Application.Services
             (a.status == Domain.AuctionTypesEnums.Open || a.status == Domain.AuctionTypesEnums.Scheduled) &&
             a.EndTime <= now
             ).Select(a => a.AuctionId).ToListAsync();
-            var completedCount = await context.Auctions.Where(a =>
-            (a.status == Domain.AuctionTypesEnums.Open ||
-            a.status == Domain.AuctionTypesEnums.Scheduled) &&
-            a.EndTime <= now).ExecuteUpdateAsync(setters => setters.SetProperty(a => a.status, Domain.AuctionTypesEnums.Completed), cancellationToken);
-            Console.WriteLine($"Completed auctions: {completedCount}");
+            var finalizingCount = await FinalizeExpiredAuctionsAsync(context, publishEndpoint, cancellationToken);
+            
+            Console.WriteLine($"Completed auctions: {finalizingCount}");
             var changedAuctions = auctionsToActivate.Concat(auctionstoCompete).Distinct();
             foreach (var AuctionId in changedAuctions)
             {
@@ -64,6 +69,29 @@ namespace BidFlow.AuctionService.Application.Services
                 await cache.RemoveAsync(cachekey, cancellationToken);
                 Console.WriteLine($"Cache invalided auctions :{AuctionId}");
             }
+        }
+
+        private async Task<List<Guid>> FinalizeExpiredAuctionsAsync(AuctionDbContext context,IPublishEndpoint endpoint,CancellationToken cancellationToken)
+        {
+            var now = DateTime.UtcNow;
+            await using var transaction = await context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, cancellationToken
+                );
+            var expiredAuctions = await context.Auctions.Where(a => (
+            a.status == Domain.AuctionTypesEnums.Open || a.status == Domain.AuctionTypesEnums.Scheduled
+            ) && a.EndTime <= now).ToListAsync(cancellationToken);
+            foreach (var item in expiredAuctions)
+            {
+                item.status = Domain.AuctionTypesEnums.Finalizing;
+                await endpoint.Publish(new AuctionFinalizationRequest
+                (
+                    item.AuctionId,
+                    item.EndTime
+                ),cancellationToken);
+            }
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return expiredAuctions.Select(a => a.AuctionId).ToList();
         }
     }
 }

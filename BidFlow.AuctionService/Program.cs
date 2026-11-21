@@ -46,24 +46,33 @@ builder.Services.AddDbContext<AuctionDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("PostgreSql"));
 });
 builder.Services.AddScoped<IAuctionService, AuctionService>();
+
 builder.Services.AddMassTransit(x =>
 {
     x.AddConsumer<BidPlacedConsumer>();
+    x.AddConsumer<AuctionFinalizedConsumer>();
+
     x.AddEntityFrameworkOutbox<AuctionDbContext>(o =>
     {
         o.UsePostgres();
+        o.UseBusOutbox();
     });
+
     x.UsingRabbitMq((context, cfg) =>
     {
-        cfg.Host("localhost", "/", h =>
-        {
-            h.Username("guest");
-            h.Password("guest");
-        });
-        cfg.ConfigureEndpoints(context);
+        cfg.Host(
+            builder.Configuration["RabbitMQ:Host"]!,
+            "/",
+            h =>
+            {
+                h.Username(builder.Configuration["RabbitMQ:Username"]!);
+                h.Password(builder.Configuration["RabbitMQ:Password"]!);
+            });
 
+        cfg.ConfigureEndpoints(context);
     });
 });
+
 builder.Services.AddStackExchangeRedisCache(options =>
 {
     options.Configuration = builder.Configuration["Redis:ConnectionString"];

@@ -6,7 +6,8 @@
         Open = 2,
         Completed = 3,
         Cancelled = 4,
-        Scheduled = 5
+        Scheduled = 5,
+        Finalizing = 6
 
     }
 }

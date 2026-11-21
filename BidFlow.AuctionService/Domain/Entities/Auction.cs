@@ -12,5 +12,10 @@
         public DateTime EndTime { get; set; }
         public AuctionTypesEnums status { get; set; } = AuctionTypesEnums.Draft;
         public DateTime CreatedTime { get; set; } = DateTime.UtcNow;
+        public decimal? BuyNowPrice { get; set; }
+        public Guid? WinnerId { get; set; }
+        public decimal? FinalPrice { get; set; }
+        public DateTime? CompletedAt { get; set; }
+        public AuctionCompleteReason? CompleteReason { get; set; }
     }
 }

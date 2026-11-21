@@ -1,9 +1,13 @@
-﻿using BidFlow.AuctionService.Application.Dtos;
+﻿using Bidflow.Contracts.Events;
+using BidFlow.AuctionService.Application.Dtos;
+using BidFlow.AuctionService.Application.Services.Hubs;
 using BidFlow.AuctionService.Domain;
 using BidFlow.AuctionService.Domain.Entities;
 using BidFlow.AuctionService.Infrastructure.Persistence;
+using MassTransit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using System.Text.Json;
@@ -14,11 +18,53 @@ namespace BidFlow.AuctionService.Application.Services
     {
         private readonly AuctionDbContext _context;
         private readonly IDistributedCache _cache;
+        private readonly IPublishEndpoint _publishEndpoint;
+        private readonly IHubContext<AuctionHub> hubContext;
 
-        public AuctionService(AuctionDbContext context, IDistributedCache cache)
+        public AuctionService(AuctionDbContext context, IDistributedCache cache, IPublishEndpoint publishEndpoint, IHubContext<AuctionHub> hubContext)
         {
             _context = context;
             _cache = cache;
+            _publishEndpoint = publishEndpoint;
+            this.hubContext = hubContext;
+        }
+
+        public async Task<bool> buyNowAsync(Guid auctionId, Guid buyerId)
+        {
+            if (buyerId == Guid.Empty)
+                throw new UnauthorizedAccessException("Buyer identity is required");
+            var now = DateTime.UtcNow;
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var affectedRows = await _context.Auctions.Where(a => a.AuctionId == auctionId &&
+                a.status == AuctionTypesEnums.Open &&
+                a.SellerId != buyerId &&
+                a.BuyNowPrice.HasValue &&
+                a.BuyNowPrice.Value > 0
+            ).ExecuteUpdateAsync(x => x.SetProperty(y => y.status, AuctionTypesEnums.Completed).SetProperty(y => y.WinnerId, (Guid?)buyerId)
+            .SetProperty(Y => Y.FinalPrice, Y => Y.BuyNowPrice)
+            .SetProperty(y => y.CompletedAt, (DateTime?)now)
+            .SetProperty(y => y.CompleteReason, AuctionCompleteReason.BuyNow));
+            if (affectedRows == 0)
+            {
+                await transaction.RollbackAsync();
+                return false;
+            }
+            var auction = await _context.Auctions.AsNoTracking().Where(x => x.AuctionId == auctionId)
+                .Select(a => new { a.BuyNowPrice }).SingleAsync();
+            await _publishEndpoint.Publish(new AuctionBoughtNowEvent(auctionId, buyerId, auction.BuyNowPrice.Value, now));
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            await _cache.RemoveAsync($"auction:{auctionId}");
+            await hubContext.Clients.Group($"auction-{auctionId}")
+                .SendAsync("AuctionCompleted", new
+                {
+                    AuctionId = auctionId,
+                    WinnerId = buyerId,
+                    FinalPrice = auction.BuyNowPrice,
+                    CompletedAt = now,
+                    CompleteReason = "BuyNow"
+                });
+            return true;
         }
 
         public async Task<Auction> CreateAuctionAsync(CreateAuctionDto dto, Guid SellerId)

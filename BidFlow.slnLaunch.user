@@ -13,6 +13,14 @@
       {
         "Path": "BidFlow.BiddingService\\BidFlow.BiddingService.csproj",
         "Action": "Start"
+      },
+      {
+        "Path": "Bidflow.SignalRClient\\Bidflow.SignalRClient.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "BidFlow.ApiGateway\\BidFlow.ApiGateway.csproj",
+        "Action": "Start"
       }
     ]
   }

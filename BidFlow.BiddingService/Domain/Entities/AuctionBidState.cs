@@ -6,5 +6,6 @@
         public decimal CurrentPrice { get; set; }
         public Guid? HighestBidderId { get; set; }
         public Guid? HighestBidId { get; set; }
+        public bool isClosed { get; set; } = false;
     }
 }

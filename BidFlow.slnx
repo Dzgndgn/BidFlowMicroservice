@@ -1,8 +1,13 @@
 <Solution>
   <Folder Name="/Çözüm Öğeleri/">
+    <File Path=".env" />
+    <File Path=".gitattributes" />
     <File Path=".gitignore" />
+    <File Path="compose.yaml" />
+    <Project Path="BidFlow.ApiGateway/BidFlow.ApiGateway.csproj" Id="d3b5b547-7c14-4fce-80c7-6744096910f6" />
   </Folder>
   <Project Path="BidFlow.AuctionService/BidFlow.AuctionService.csproj" />
+  <Project Path="BidFlow.BiddingService.Tests/BidFlow.BiddingService.Tests.csproj" />
   <Project Path="BidFlow.BiddingService/BidFlow.BiddingService.csproj" Id="e8c3207b-b64c-49ee-9896-32d104536a30" />
   <Project Path="Bidflow.Contracts/Bidflow.Contracts.csproj" Id="7b9e85bd-898f-49bb-b4d2-acc97a5fb64f" />
   <Project Path="BidFlow.IdentityService/BidFlow.IdentityService.csproj" />
