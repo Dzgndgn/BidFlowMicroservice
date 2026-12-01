@@ -1,0 +1,11 @@
+.git
+.github
+.vs
+**/bin
+**/obj
+**/.env
+**/.env.*
+**/*.pfx
+**/*.pem
+**/*.key
+**/appsettings.Development.json
