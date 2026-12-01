@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.12.12412.261 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BidFlow.ApiGateway", "BidFlow.ApiGateway\BidFlow.ApiGateway.csproj", "{C5BEAAA6-0D85-43C9-9C2E-4328E79299F8}"
 EndProject
@@ -16,6 +16,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BidFlow.IdentityService", "BidFlow.IdentityService\BidFlow.IdentityService.csproj", "{01EEA9AB-2684-42C3-9057-BDAD0E8EA45B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bidflow.SignalRClient", "Bidflow.SignalRClient\Bidflow.SignalRClient.csproj", "{8C590639-510A-45D0-8749-0AEF05A11FA6}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{0FC3F810-25FD-4A63-80CC-8A313B9B691D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{B1D4988E-3AD6-46C5-BD33-0DC4CB440ABA}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -114,5 +118,11 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B1D4988E-3AD6-46C5-BD33-0DC4CB440ABA} = {0FC3F810-25FD-4A63-80CC-8A313B9B691D}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {5D3F4B1E-D8C7-4968-AC09-71E7E2E46745}
 	EndGlobalSection
 EndGlobal
