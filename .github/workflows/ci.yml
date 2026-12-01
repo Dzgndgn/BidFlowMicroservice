@@ -27,3 +27,24 @@ jobs:
 
       - name: Run unit tests
         run: dotnet test BidFlow.slnx --no-build --configuration Release
+
+
+  docker-build:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build IdentityService image
+        run: docker build -t bidflow-identity -f BidFlow.IdentityService/Dockerfile .
+
+      - name: Build AuctionService image
+        run: docker build -t bidflow-auction -f BidFlow.AuctionService/Dockerfile .
+
+      - name: Build BiddingService image
+        run: docker build -t bidflow-bidding -f BidFlow.BiddingService/Dockerfile .
+
+      - name: Build ApiGateway image
+        run: docker build -t bidflow-gateway -f BidFlow.ApiGateway/Dockerfile .
