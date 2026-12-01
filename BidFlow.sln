@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 18
-VisualStudioVersion = 18.12.12412.261 stable
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37906.3 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BidFlow.ApiGateway", "BidFlow.ApiGateway\BidFlow.ApiGateway.csproj", "{C5BEAAA6-0D85-43C9-9C2E-4328E79299F8}"
 EndProject
@@ -20,6 +20,9 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{0FC3F810-25FD-4A63-80CC-8A313B9B691D}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{B1D4988E-3AD6-46C5-BD33-0DC4CB440ABA}"
+	ProjectSection(SolutionItems) = preProject
+		.github\workflows\ci.yml = .github\workflows\ci.yml
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

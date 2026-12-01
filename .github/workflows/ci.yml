@@ -28,23 +28,42 @@ jobs:
       - name: Run unit tests
         run: dotnet test BidFlow.slnx --no-build --configuration Release
 
-
   docker-build:
     needs: build-and-test
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Login to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build IdentityService image
-        run: docker build -t bidflow-identity -f BidFlow.IdentityService/Dockerfile .
+        run: docker build -t ghcr.io/dzgndgn/bidflow-identity:latest -f BidFlow.IdentityService/Dockerfile .
 
       - name: Build AuctionService image
-        run: docker build -t bidflow-auction -f BidFlow.AuctionService/Dockerfile .
+        run: docker build -t ghcr.io/dzgndgn/bidflow-auction:latest -f BidFlow.AuctionService/Dockerfile .
 
       - name: Build BiddingService image
-        run: docker build -t bidflow-bidding -f BidFlow.BiddingService/Dockerfile .
+        run: docker build -t ghcr.io/dzgndgn/bidflow-bidding:latest -f BidFlow.BiddingService/Dockerfile .
 
       - name: Build ApiGateway image
-        run: docker build -t bidflow-gateway -f BidFlow.ApiGateway/Dockerfile .
+        run: docker build -t ghcr.io/dzgndgn/bidflow-gateway:latest -f BidFlow.ApiGateway/Dockerfile .
+
+      - name: Push images to GHCR
+        if: github.event_name == 'push'
+        run: |
+          docker push ghcr.io/dzgndgn/bidflow-identity:latest
+          docker push ghcr.io/dzgndgn/bidflow-auction:latest
+          docker push ghcr.io/dzgndgn/bidflow-bidding:latest
+          docker push ghcr.io/dzgndgn/bidflow-gateway:latest
