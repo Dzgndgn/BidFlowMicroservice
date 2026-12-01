@@ -49,21 +49,44 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build IdentityService image
-        run: docker build -t ghcr.io/dzgndgn/bidflow-identity:latest -f BidFlow.IdentityService/Dockerfile .
+        run: |
+          docker build \
+            -t ghcr.io/dzgndgn/bidflow-identity:latest \
+            -t ghcr.io/dzgndgn/bidflow-identity:${{ github.sha }} \
+            -f BidFlow.IdentityService/Dockerfile .
 
       - name: Build AuctionService image
-        run: docker build -t ghcr.io/dzgndgn/bidflow-auction:latest -f BidFlow.AuctionService/Dockerfile .
+        run: |
+          docker build \
+            -t ghcr.io/dzgndgn/bidflow-auction:latest \
+            -t ghcr.io/dzgndgn/bidflow-auction:${{ github.sha }} \
+            -f BidFlow.AuctionService/Dockerfile .
 
       - name: Build BiddingService image
-        run: docker build -t ghcr.io/dzgndgn/bidflow-bidding:latest -f BidFlow.BiddingService/Dockerfile .
+        run: |
+          docker build \
+            -t ghcr.io/dzgndgn/bidflow-bidding:latest \
+            -t ghcr.io/dzgndgn/bidflow-bidding:${{ github.sha }} \
+            -f BidFlow.BiddingService/Dockerfile .
 
       - name: Build ApiGateway image
-        run: docker build -t ghcr.io/dzgndgn/bidflow-gateway:latest -f BidFlow.ApiGateway/Dockerfile .
+        run: |
+          docker build \
+            -t ghcr.io/dzgndgn/bidflow-gateway:latest \
+            -t ghcr.io/dzgndgn/bidflow-gateway:${{ github.sha }} \
+            -f BidFlow.ApiGateway/Dockerfile .
 
       - name: Push images to GHCR
         if: github.event_name == 'push'
         run: |
           docker push ghcr.io/dzgndgn/bidflow-identity:latest
+          docker push ghcr.io/dzgndgn/bidflow-identity:${{ github.sha }}
+
           docker push ghcr.io/dzgndgn/bidflow-auction:latest
+          docker push ghcr.io/dzgndgn/bidflow-auction:${{ github.sha }}
+
           docker push ghcr.io/dzgndgn/bidflow-bidding:latest
+          docker push ghcr.io/dzgndgn/bidflow-bidding:${{ github.sha }}
+
           docker push ghcr.io/dzgndgn/bidflow-gateway:latest
+          docker push ghcr.io/dzgndgn/bidflow-gateway:${{ github.sha }}
