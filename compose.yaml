@@ -19,24 +19,37 @@ services:
   rabbitmq:
     image: rabbitmq:4-management
     container_name: bidflow-rabbitmq
-    hostname: 6f0f5e96b0d6
+    hostname: bidflow-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: bidflow_app
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     ports:
       - "5672:5672"
       - "15672:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+
   identity:
     image: bidflow-identity
+    build:
+      context: .
+      dockerfile: BidFlow.IdentityService/Dockerfile
     container_name: bidflow-identity-container
     ports:
       - "5039:8080"
     environment:
-      ConnectionStrings__PostqreSql: ${IDENTITY_DB_CONNECTION}
+          ConnectionStrings__PostqreSql: ${IDENTITY_DB_CONNECTION}
+          Jwt__Key: ${JWT_KEY}
+          Jwt__Issuer: BidFlow.IdentityService
+          Jwt__Audience: BidFlow.Services
     depends_on:
       - postgres
 
   auction:
     image: bidflow-auction
+    build:
+      context: .
+      dockerfile: BidFlow.AuctionService/Dockerfile
     container_name: bidflow-auction-container
     ports:
       - "5077:8080"
@@ -56,6 +69,9 @@ services:
 
   bidding:
     image: bidflow-bidding
+    build:
+      context: .
+      dockerfile: BidFlow.BiddingService/Dockerfile
     container_name: bidflow-bidding-container
     ports:
       - "5080:8080"
@@ -75,6 +91,9 @@ services:
 
   gateway:
     image: bidflow-gateway
+    build:
+      context: .
+      dockerfile: BidFlow.ApiGateway/Dockerfile
     container_name: bidflow-gateway-container
     ports:
       - "5081:8080"
@@ -86,16 +105,7 @@ services:
       - identity
       - auction
       - bidding
+
 volumes:
   postgres-data:
-    external: true
-    name: bidflowidentityservice_bidflow-postgres-data
-
   rabbitmq-data:
-    external: true
-    name: d6053100afc426ed159a466160e422d08ef681c33cb811ccc3a4a1161d6c3388
-
-networks:
-  default:
-    external: true
-    name: bidflowidentityservice_default

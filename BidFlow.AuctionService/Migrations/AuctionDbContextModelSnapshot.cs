@@ -29,7 +29,8 @@ namespace BidFlow.AuctionService.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal?>("BuyNowPrice")
-                        .HasColumnType("numeric");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<int?>("CompleteReason")
                         .HasColumnType("integer");
@@ -53,7 +54,8 @@ namespace BidFlow.AuctionService.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal?>("FinalPrice")
-                        .HasColumnType("numeric");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<Guid>("SellerId")
                         .HasColumnType("uuid");
@@ -207,6 +209,10 @@ namespace BidFlow.AuctionService.Migrations
 
                     b.HasKey("SequenceNumber");
 
+                    b.HasIndex("EnqueueTime");
+
+                    b.HasIndex("ExpirationTime");
+
                     b.HasIndex("OutboxId", "SequenceNumber")
                         .IsUnique();
 
@@ -221,10 +227,6 @@ namespace BidFlow.AuctionService.Migrations
                     b.Property<Guid>("OutboxId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
-
-                    b.Property<string>("BusName")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
 
                     b.Property<DateTime>("Created")
                         .HasColumnType("timestamp with time zone");
@@ -245,7 +247,7 @@ namespace BidFlow.AuctionService.Migrations
 
                     b.HasKey("OutboxId");
 
-                    b.HasIndex("BusName", "Created");
+                    b.HasIndex("Created");
 
                     b.ToTable("OutboxState");
                 });
